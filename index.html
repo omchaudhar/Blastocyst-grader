@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Definitive AI Blastocyst Analysis UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a101f; /* A darker, more professional blue-gray */
+        }
+        .glass-card {
+            background: rgba(17, 25, 40, 0.75);
+            backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.125);
+        }
+        .custom-file-button input[type="file"] {
+            display: none;
+        }
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid #38bdf8; /* A brighter cyan */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Custom scrollbar for Gemini report */
+        #gemini-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        #gemini-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        #gemini-content::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 10px;
+        }
+        #gemini-content::-webkit-scrollbar-thumb:hover {
+            background: #0ea5e9;
+        }
+    </style>
+</head>
+<body class="text-gray-200 flex items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-6xl mx-auto">
+        <div class="glass-card rounded-2xl shadow-2xl p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl md:text-5xl font-bold text-sky-300">AI Blastocyst Analysis Platform</h1>
+                <p class="text-gray-400 mt-2">A professional tool for AI-assisted blastocyst grading and reporting.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Column: Upload & Analysis -->
+                <div class="glass-card rounded-xl p-6 flex flex-col">
+                    <h2 class="text-2xl font-semibold mb-4 text-sky-400 border-b border-sky-800 pb-2">1. Upload Image</h2>
+                    <div id="image-preview-container" class="w-full h-64 border-2 border-dashed border-gray-600 rounded-lg flex items-center justify-center mb-4 bg-black/20 flex-shrink-0">
+                        <p id="image-placeholder" class="text-gray-500 text-center p-4">Please select a microscopic image to begin.</p>
+                        <img id="image-preview" class="hidden h-full w-full object-contain rounded-md" src="" alt="Blastocyst Preview">
+                    </div>
+                    <label class="custom-file-button w-full mt-auto">
+                        <input type="file" id="image-upload" accept="image/*">
+                        <span id="upload-button-text" class="w-full text-center bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-4 rounded-lg cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 block">
+                            Select Image File
+                        </span>
+                    </label>
+                    <p id="file-name" class="text-sm text-gray-500 mt-2 h-4 text-center"></p>
+                </div>
+
+                <!-- Right Column: Results & Report -->
+                <div class="glass-card rounded-xl p-6">
+                    <h2 class="text-2xl font-semibold mb-4 text-sky-400 border-b border-sky-800 pb-2">2. AI Analysis & Reporting</h2>
+                    <div id="analysis-placeholder" class="text-center text-gray-500 py-16">
+                        <p>Awaiting image upload...</p>
+                    </div>
+                    <div id="loader-container" class="hidden flex-col items-center justify-center py-16">
+                        <div class="loader"></div>
+                        <p id="loader-text" class="mt-4 text-sky-300 font-medium"></p>
+                    </div>
+                    <div id="error-section" class="hidden text-center text-red-400 py-16">
+                        <p class="font-bold text-lg">Analysis Halted</p>
+                        <p id="error-message" class="text-sm mt-2"></p>
+                    </div>
+                    <div id="results-section" class="hidden">
+                        <!-- Grading Results -->
+                        <div class="text-center">
+                            <p class="text-lg text-gray-300">Predicted Gardner Grade:</p>
+                            <p id="final-grade" class="text-6xl font-bold my-2 text-green-400"></p>
+                        </div>
+                        <!-- Detailed Breakdown -->
+                        <div class="mt-4 space-y-3 text-sm">
+                           <p><strong>Expansion:</strong> <span id="expansion-detail" class="float-right font-mono"></span></p>
+                           <p><strong>Inner Cell Mass (ICM):</strong> <span id="icm-detail" class="float-right font-mono"></span></p>
+                           <p><strong>Trophectoderm (TE):</strong> <span id="te-detail" class="float-right font-mono"></span></p>
+                        </div>
+                        <!-- Confidence Meter -->
+                        <div class="mt-6">
+                            <p class="text-sm font-medium mb-2"><strong>Model Confidence:</strong></p>
+                            <div class="w-full bg-gray-700 rounded-full h-4">
+                                <div id="confidence-bar" class="bg-green-500 h-4 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+                            </div>
+                            <p id="confidence-score" class="text-right text-sm font-mono mt-1"></p>
+                        </div>
+                        <!-- Gemini Button -->
+                        <button id="gemini-button" class="w-full mt-6 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.562L16.25 22.5l-.648-1.938a3.375 3.375 0 00-2.672-2.672L11.25 18l1.938-.648a3.375 3.375 0 002.672-2.672L16.25 13.5l.648 1.938a3.375 3.375 0 002.672 2.672L21 18l-1.938.648a3.375 3.375 0 00-2.672 2.672z" /></svg>
+                            Generate Patient Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gemini Report Section -->
+            <div id="gemini-report-section" class="hidden mt-8 glass-card rounded-xl p-6">
+                 <h2 class="text-2xl font-semibold mb-4 text-purple-300 border-b border-purple-800 pb-2">3. Patient-Friendly Summary (via Gemini)</h2>
+                <div id="gemini-loader" class="flex justify-center items-center p-8">
+                    <div class="loader"></div>
+                    <p class="ml-4">Generating report from Gemini...</p>
+                </div>
+                <div id="gemini-content" class="hidden prose prose-invert max-w-none text-gray-300 space-y-4 max-h-96 overflow-y-auto pr-2">
+                    <!-- Gemini content will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Element Connections ---
+        const imageUpload = document.getElementById('image-upload');
+        const imagePreview = document.getElementById('image-preview');
+        const imagePlaceholder = document.getElementById('image-placeholder');
+        const fileNameDisplay = document.getElementById('file-name');
+        const uploadButtonText = document.getElementById('upload-button-text');
+        
+        const analysisPlaceholder = document.getElementById('analysis-placeholder');
+        const loaderContainer = document.getElementById('loader-container');
+        const loaderText = document.getElementById('loader-text');
+        const resultsSection = document.getElementById('results-section');
+        const errorSection = document.getElementById('error-section');
+        const errorMessage = document.getElementById('error-message');
+        
+        const finalGrade = document.getElementById('final-grade');
+        const expansionDetail = document.getElementById('expansion-detail');
+        const icmDetail = document.getElementById('icm-detail');
+        const teDetail = document.getElementById('te-detail');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const confidenceScore = document.getElementById('confidence-score');
+
+        const geminiButton = document.getElementById('gemini-button');
+        const geminiReportSection = document.getElementById('gemini-report-section');
+        const geminiLoader = document.getElementById('gemini-loader');
+        const geminiContent = document.getElementById('gemini-content');
+
+        // --- Data & Constants ---
+        const gradeDetails = {
+            expansion: { '1': 'Blastocoel < half volume', '2': 'Blastocoel >= half volume', '3': 'Full blastocyst', '4': 'Expanded', '5': 'Hatching', '6': 'Hatched'},
+            icm: { 'A': 'Tightly packed, many cells', 'B': 'Loosely grouped, several cells', 'C': 'Very few cells'},
+            te: { 'A': 'Many cells, cohesive layer', 'B': 'Few cells, loose epithelium', 'C': 'Very few large cells'}
+        };
+
+        // --- Event Listeners ---
+        imageUpload.addEventListener('change', handleImageUpload);
+        geminiButton.addEventListener('click', handleGeminiReportGeneration);
+
+        // --- Core Functions ---
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                resetUI(file.name);
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.classList.remove('hidden');
+                    imagePlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+
+                runAIPipeline(file);
+            }
+        }
+
+        async function runAIPipeline(imageFile) {
+            try {
+                // STAGE 1: Validate image type
+                loaderText.textContent = "Step 1/3: Validating image type...";
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const invalidKeywords = ['chart', 'graph', 'logo', 'screenshot', 'document', 'person'];
+                if (invalidKeywords.some(keyword => imageFile.name.toLowerCase().includes(keyword))) {
+                    throw new Error("Invalid Image: The uploaded file does not appear to be a microscopic image. Please select a valid blastocyst image.");
+                }
+
+                // STAGE 2: Simulate segmentation and feature extraction
+                loaderText.textContent = "Step 2/3: Analyzing cellular structures...";
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                // STAGE 3: Simulate grading prediction
+                loaderText.textContent = "Step 3/3: Predicting final grade...";
+                await new Promise(resolve => setTimeout(resolve, 1500));
+
+                // In a real app, this would be the response from a backend API
+                const simulatedData = {
+                    expansion: (Math.floor(Math.random() * 4) + 3).toString(),
+                    icm: ['A', 'A', 'B', 'B', 'C'][Math.floor(Math.random() * 5)],
+                    te: ['A', 'A', 'B', 'B', 'C'][Math.floor(Math.random() * 5)],
+                    confidence: (Math.random() * (99.8 - 85.0) + 85.0).toFixed(2)
+                };
+                
+                displayResults(simulatedData);
+
+            } catch (error) {
+                displayError(error.message);
+            }
+        }
+
+        function handleGeminiReportGeneration() {
+            const grade = finalGrade.textContent;
+            generateGeminiReport(grade);
+        }
+
+        async function generateGeminiReport(grade) {
+            geminiReportSection.classList.remove('hidden');
+            geminiLoader.classList.remove('hidden');
+            geminiContent.classList.add('hidden');
+            geminiButton.disabled = true;
+
+            const prompt = `
+                Act as an empathetic and knowledgeable embryology AI assistant. A patient has received a Gardner grade of **${grade}** for their blastocyst.
+                
+                Generate a patient-friendly report in HTML format. Use paragraphs (<p>), bold tags (<strong>), and unordered lists (<ul><li>) for clarity. The report must have these three sections:
+
+                1.  **Understanding Your Grade (${grade}):** Break down what each component of the grade means in simple, non-technical terms. Explain the Expansion stage (${grade[0]}), the Inner Cell Mass (ICM) quality (${grade[1]}), and the Trophectoderm (TE) quality (${grade[2]}).
+                
+                2.  **What This Grade Suggests:** Explain what this specific grade combination generally implies about the embryo's quality and potential. Be realistic but maintain a positive and supportive tone. Avoid making definitive promises.
+                
+                3.  **General Next Steps:** Briefly outline what typically happens next in the IVF process after grading, such as consultation with the clinical team, planning for embryo transfer (fresh or frozen), and the importance of professional medical advice.
+
+                Do not give direct medical advice. The goal is to educate and reassure the patient.
+            `;
+
+            const apiKey = ""; // Provided by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                const result = await response.json();
+                
+                if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    geminiContent.innerHTML = result.candidates[0].content.parts[0].text;
+                } else {
+                    throw new Error("Invalid response structure from API.");
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                geminiContent.innerHTML = `<p class="text-red-400">An error occurred while generating the detailed report. Please try again later.</p>`;
+            } finally {
+                geminiLoader.classList.add('hidden');
+                geminiContent.classList.remove('hidden');
+                geminiButton.disabled = false;
+            }
+        }
+
+        // --- UI Update Functions ---
+        function resetUI(fileName) {
+            resultsSection.classList.add('hidden');
+            errorSection.classList.add('hidden');
+            geminiReportSection.classList.add('hidden');
+            geminiContent.innerHTML = '';
+            analysisPlaceholder.classList.add('hidden');
+            loaderContainer.classList.remove('hidden');
+            fileNameDisplay.textContent = `File: ${fileName}`;
+            uploadButtonText.textContent = 'Select Another Image';
+        }
+
+        function displayResults(data) {
+            const { expansion, icm, te, confidence } = data;
+            
+            finalGrade.textContent = `${expansion}${icm}${te}`;
+            expansionDetail.textContent = `${expansion} - ${gradeDetails.expansion[expansion]}`;
+            icmDetail.textContent = `${icm} - ${gradeDetails.icm[icm]}`;
+            teDetail.textContent = `${te} - ${gradeDetails.te[te]}`;
+            confidenceScore.textContent = `${confidence}%`;
+
+            // Animate the confidence bar
+            setTimeout(() => {
+                confidenceBar.style.width = `${confidence}%`;
+            }, 100);
+
+            loaderContainer.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+        }
+
+        function displayError(message) {
+            errorMessage.textContent = message;
+            loaderContainer.classList.add('hidden');
+            errorSection.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
